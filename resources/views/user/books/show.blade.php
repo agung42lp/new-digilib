@@ -55,6 +55,11 @@ img{max-width:100%;display:block}
   font-family:'Instrument Serif',serif;font-size:1.2rem;
   color:var(--ink);white-space:nowrap;flex-shrink:0;margin-right:28px;
 }
+.nav-links{display:flex;align-items:center;gap:2px;flex-shrink:0;margin-right:18px}
+.nav-links .nl{font-size:.82rem;font-weight:500;color:var(--muted);padding:6px 13px;border-radius:7px;white-space:nowrap;transition:color .2s,background .2s}
+.nav-links .nl:hover{color:var(--green);background:rgba(10,127,140,.07)}
+.nav-links .nl.active{color:var(--green);background:rgba(10,127,140,.09);font-weight:600}
+@media(max-width:900px){.nav-links{display:none}}
 .nav-logo-icon{
   width:28px;height:28px;border-radius:7px;background:var(--green);
   display:flex;align-items:center;justify-content:center;flex-shrink:0;
@@ -347,6 +352,11 @@ footer{background:var(--ink);margin-top:0}
       </div>
       DigiLib
     </a>
+    <div class="nav-links" role="menubar">
+      <a href="{{ auth()->check() ? route('user.dashboard') : url('/') }}" class="nl" role="menuitem">Beranda</a>
+      <a href="{{ route('user.books.index') }}" class="nl active" role="menuitem">Koleksi</a>
+      @auth<a href="{{ route('user.profile') }}" class="nl" role="menuitem">Profil</a>@endauth
+    </div>
     <div class="nav-search-wrap" role="search">
       <form action="{{ route('user.books.index') }}" method="GET">
         <div class="nav-search">
@@ -362,7 +372,7 @@ footer{background:var(--ink);margin-top:0}
     </div>
     <div class="nav-right">
       @auth
-        <a href="{{ route('user.dashboard') }}" class="nav-btn nav-btn-ghost">{{ auth()->user()->name }}</a>
+        <a href="{{ route('user.profile') }}" class="nav-btn nav-btn-ghost">{{ auth()->user()->name }}</a>
         <form method="POST" action="{{ route('logout') }}" style="display:inline">
           @csrf
           <button type="submit" class="nav-btn nav-btn-ghost">Keluar</button>

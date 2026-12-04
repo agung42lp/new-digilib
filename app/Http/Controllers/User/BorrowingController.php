@@ -55,7 +55,7 @@ class BorrowingController extends Controller
             return back()->with('error', 'Buku sedang tidak tersedia!');
         }
 
-        Borrowing::create([
+        $borrowing = Borrowing::create([
             'user_id'     => $user->id,
             'book_id'     => $book->id,
             'borrow_date' => $request->borrow_date,
@@ -67,7 +67,8 @@ class BorrowingController extends Controller
 
         return redirect()
             ->route('user.borrow.create', ['book_id' => $book->id])
-            ->with('success', true);
+            ->with('success', true)
+            ->with('borrowing_id', $borrowing->id);
     }
 
     public function submitReturn(Borrowing $borrowing)
@@ -77,6 +78,22 @@ class BorrowingController extends Controller
         }
         $borrowing->update(['status' => 'returning']);
         return back()->with('success', 'Pengajuan pengembalian berhasil dikirim! Menunggu konfirmasi admin.');
+    }
+
+    public function updateReview(Request $request, Review $review)
+    {
+        // hanya pemilik ulasan yang boleh mengubahnya
+        if ($review->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'rating'  => 'required|integer|min:1|max:5',
+            'comment' => 'nullable|string|max:500',
+        ]);
+        $review->update($data);
+
+        return back()->with('success', 'Ulasan berhasil diperbarui.');
     }
 
     public function destroyReview(Review $review)

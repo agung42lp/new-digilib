@@ -14,6 +14,18 @@ $list = fn (string $value): array => array_values(array_filter(array_map(
     explode(',', $value)
 )));
 
+// Nama model yang sudah dimatikan penyedia -> penggantinya. Dipakai supaya .env lama
+// (yang masih menyebut model mati) tidak membuat chatbot diam-diam jatuh ke mode cadangan.
+$retired = [
+    'gemini-2.5-flash-lite'   => 'gemini-3.5-flash-lite',
+    'gemini-2.5-flash'        => 'gemini-3.5-flash-lite',
+    'gemini-2.0-flash'        => 'gemini-3.5-flash-lite',
+    'gemini-2.0-flash-lite'   => 'gemini-3.5-flash-lite',
+    'llama-3.3-70b-versatile' => 'openai/gpt-oss-120b',
+    'llama-3.1-8b-instant'    => 'openai/gpt-oss-20b',
+];
+$model = fn (?string $value): ?string => $retired[$value] ?? $value;
+
 return [
 
     'enabled' => filter_var(env('CHATBOT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
@@ -28,12 +40,12 @@ return [
         'gemini' => [
             'base_url' => 'https://generativelanguage.googleapis.com/v1beta/openai',
             'key'      => env('GEMINI_API_KEY'),
-            'model'    => env('GEMINI_MODEL', 'gemini-2.5-flash-lite'),
+            'model'    => $model(env('GEMINI_MODEL', 'gemini-3.5-flash-lite')),
         ],
         'groq' => [
             'base_url' => 'https://api.groq.com/openai/v1',
             'key'      => env('GROQ_API_KEY'),
-            'model'    => env('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+            'model'    => $model(env('GROQ_MODEL', 'openai/gpt-oss-120b')),
         ],
         'openrouter' => [
             'base_url' => 'https://openrouter.ai/api/v1',

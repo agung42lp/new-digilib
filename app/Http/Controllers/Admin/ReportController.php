@@ -53,20 +53,21 @@ class ReportController extends Controller
 
     public function users(Request $request)
     {
-        $users = User::where('role', 'user')
+        $role  = $request->role === 'petugas' ? 'petugas' : 'user';
+        $users = User::where('role', $role)
             ->withCount('borrowings')
             ->orderBy('name')
             ->get();
 
         if ($request->format === 'csv') {
-            return $this->exportUsersCsv($users);
+            return $this->exportUsersCsv($users, $role);
         }
 
         if ($request->format === 'pdf') {
-            return $this->exportUsersPdf($users);
+            return $this->exportUsersPdf($users, $role);
         }
 
-        return view('admin.reports.users', compact('users'));
+        return view('admin.reports.users', compact('users', 'role'));
     }
 
     /* ── CSV Exports ── */
@@ -129,9 +130,9 @@ class ReportController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    private function exportUsersCsv($users)
+    private function exportUsersCsv($users, string $role = 'user')
     {
-        $filename = 'laporan-user-' . date('Ymd') . '.csv';
+        $filename = 'laporan-' . ($role === 'petugas' ? 'petugas' : 'user') . '-' . date('Ymd') . '.csv';
         $headers = [
             'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
@@ -178,12 +179,12 @@ class ReportController extends Controller
         return view('admin.reports.pdf.borrowings', compact('borrowings'));
     }
 
-    private function exportUsersPdf($users)
+    private function exportUsersPdf($users, string $role = 'user')
     {
         if (class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
-            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.pdf.users', compact('users'));
-            return $pdf->download('laporan-user-' . date('Ymd') . '.pdf');
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.pdf.users', compact('users', 'role'));
+            return $pdf->download('laporan-' . ($role === 'petugas' ? 'petugas' : 'user') . '-' . date('Ymd') . '.pdf');
         }
-        return view('admin.reports.pdf.users', compact('users'));
+        return view('admin.reports.pdf.users', compact('users', 'role'));
     }
 }

@@ -92,6 +92,7 @@
             <ul class="navbar-nav gap-1 ms-lg-3">
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('user.dashboard') ? 'active' : '' }}" href="{{ route('user.dashboard') }}">Beranda</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('user.books.*') ? 'active' : '' }}" href="{{ route('user.books.index') }}">Koleksi</a></li>
+                @auth<li class="nav-item"><a class="nav-link {{ request()->routeIs('user.profile') ? 'active' : '' }}" href="{{ route('user.profile') }}">Profil</a></li>@endauth
             </ul>
             <form class="dl-search mx-lg-auto" action="{{ route('user.books.index') }}" method="GET">
                 <i class="bi bi-search"></i>

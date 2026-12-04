@@ -82,9 +82,16 @@ class ChatbotService
         }
 
         $found = $this->tools->searchBooks(['query' => $text]);
-        $reply = empty($found['books'])
-            ? $intro . 'Belum ada buku yang cocok dengan kata kunci itu. Coba kata kunci lain (judul, penulis, atau kategori).'
-            : $intro . 'Ini buku yang paling cocok:';
+        if (!empty($found['books'])) {
+            $reply = $intro . 'Ini buku yang paling cocok:';
+        } else {
+            // Tidak ada yang cocok (mis. pertanyaan "rekomendasi buat aku"): tampilkan buku populer
+            // supaya mode cadangan tetap berguna.
+            $popular = $this->tools->run('recommend_books', ['popular' => true], $user);
+            $reply = $intro . (!empty($popular['books'])
+                ? 'Belum ada buku yang cocok dengan kata kunci itu. Ini beberapa buku populer:'
+                : 'Belum ada buku yang cocok dengan kata kunci itu. Coba kata kunci lain (judul, penulis, atau kategori).');
+        }
 
         return ['reply' => $reply, 'cards' => $this->tools->cards(), 'degraded' => true, 'provider' => null];
     }

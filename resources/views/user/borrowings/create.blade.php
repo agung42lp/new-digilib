@@ -708,6 +708,17 @@ input,select,textarea{font-family:inherit}
         <input class="finput" id="inp-judul" type="text" value="{{ $book->title }}" readonly/>
       </div>
 
+      <div class="fgrid-2 fade-in fade-in-d2">
+        <div class="fgroup">
+          <label class="flabel">Penulis</label>
+          <input class="finput" type="text" value="{{ $book->author }}" readonly/>
+        </div>
+        <div class="fgroup">
+          <label class="flabel">Penerbit</label>
+          <input class="finput" type="text" value="{{ $book->publisher }}" readonly/>
+        </div>
+      </div>
+
       <!-- Informasi Peminjam -->
       <div class="fsub fade-in fade-in-d3">Informasi Peminjam</div>
 
@@ -828,30 +839,28 @@ input,select,textarea{font-family:inherit}
           <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         </div>
         <h1 class="success-title">Peminjaman Diajukan!</h1>
-        <p class="success-sub">Permintaanmu sudah kami terima. Konfirmasi akan dikirim ke email kamu dalam beberapa menit.</p>
+        <p class="success-sub">Pengajuanmu sudah dikirim ke admin/petugas dan menunggu persetujuan. Simpan atau cetak bukti peminjaman di bawah ini.</p>
 
-        <div class="success-code-wrap">
-          <div class="success-code-label">Kode Peminjaman</div>
-          <div class="success-code" id="successCode">
-            {{-- Kode dari server jika tersedia, fallback ke placeholder --}}
-            {{ session('kode_peminjaman', 'DGL-' . date('Y') . '-XXXX') }}
-          </div>
+        @php($newB = session('borrowing_id') ? \App\Models\Borrowing::with('book')->where('user_id', auth()->id())->find(session('borrowing_id')) : null)
+        @if($newB)
+        <div style="width:100%;max-width:420px;margin:0 auto 18px;border:1px solid #d5e3e5;border-radius:12px;background:#fff;color:#16323a;text-align:left;overflow:hidden">
+          <div style="background:#0a7f8c;color:#fff;padding:10px 16px;font-weight:700;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase">Bukti Peminjaman</div>
+          <table style="width:100%;border-collapse:collapse;font-size:.82rem">
+            @foreach([
+              'Nama' => auth()->user()->name,
+              'Judul Buku' => $newB->book->title,
+              'Penulis' => $newB->book->author,
+              'Penerbit' => $newB->book->publisher,
+              'Tanggal Pinjam' => $newB->borrow_date->translatedFormat('d M Y'),
+              'Tanggal Kembali' => $newB->return_date->translatedFormat('d M Y'),
+              'Status' => 'Menunggu persetujuan',
+            ] as $label => $val)
+            <tr style="border-top:1px solid #e6eef0"><td style="padding:7px 16px;color:#5b6d72;width:38%">{{ $label }}</td><td style="padding:7px 16px;font-weight:600">{{ $val }}</td></tr>
+            @endforeach
+          </table>
         </div>
-
-        <div class="success-steps">
-          <div class="sstep">
-            <div class="sstep-num">1</div>
-            <p class="sstep-text"><strong>Cek email</strong> — Konfirmasi dan detail peminjaman sudah dikirim ke emailmu.</p>
-          </div>
-          <div class="sstep">
-            <div class="sstep-num">2</div>
-            <p class="sstep-text"><strong>Siapkan KTP / kartu pelajar</strong> saat mengambil buku di perpustakaan.</p>
-          </div>
-          <div class="sstep">
-            <div class="sstep-num">3</div>
-            <p class="sstep-text"><strong>Kembalikan tepat waktu</strong> — Kamu akan mendapat notifikasi H-3 sebelum jatuh tempo.</p>
-          </div>
-        </div>
+        <a href="{{ route('user.borrow.receipt', $newB) }}" target="_blank" class="btn-home" style="margin-bottom:10px">Cetak Bukti Peminjaman</a>
+        @endif
 
         <a href="{{ route('user.books.index') }}" class="btn-home">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>

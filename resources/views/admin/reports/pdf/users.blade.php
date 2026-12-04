@@ -27,7 +27,7 @@ tbody tr:nth-child(even){background:#f9f9f9}
   <a href="{{ route('admin.reports.users') }}" style="margin-left:12px;color:#0a7f8c;font-size:13px">← Kembali</a>
 </div>
 <div class="header">
-  <h1>Laporan Data Anggota</h1>
+  <h1>Laporan Data {{ ($role ?? 'user') === 'petugas' ? 'Petugas' : 'Anggota' }}</h1>
   <p>Perpustakaan DigiLib &nbsp;|&nbsp; Dihasilkan: {{ now()->translatedFormat('d F Y, H:i') }}</p>
 </div>
 <div class="meta">

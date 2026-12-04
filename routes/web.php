@@ -40,6 +40,7 @@ Route::middleware(['auth'])->prefix('user')->name('user.')->group(function () {
     Route::post('/borrow',                              [User\BorrowingController::class, 'store'])->name('borrow.store');
     Route::post('/borrow/{borrowing}/return',           [User\BorrowingController::class, 'submitReturn'])->name('borrow.return');
     Route::post('/borrow/{borrowing}/review',           [User\BorrowingController::class, 'storeReview'])->name('borrow.review');
+    Route::put('/review/{review}',                      [User\BorrowingController::class, 'updateReview'])->name('review.update');
     Route::delete('/review/{review}',                   [User\BorrowingController::class, 'destroyReview'])->name('review.destroy');
     Route::get('/borrow/{borrowing}/receipt',           [User\BorrowingController::class, 'printBorrowReceipt'])->name('borrow.receipt');
     Route::get('/borrow/{borrowing}/return-receipt',    [User\BorrowingController::class, 'printReturnReceipt'])->name('borrow.return-receipt');
@@ -73,6 +74,11 @@ Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])
 
     Route::post('/borrowings/{borrowing}/note', [Admin\BorrowingController::class, 'addNote'])->name('borrowings.note');
 
+    // Laporan buku & peminjaman: admin dan petugas. Laporan anggota/petugas: khusus admin (di bawah).
+    Route::get('/reports',            [Admin\ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/books',      [Admin\ReportController::class, 'books'])->name('reports.books');
+    Route::get('/reports/borrowings', [Admin\ReportController::class, 'borrowings'])->name('reports.borrowings');
+
     // ── Khusus ADMIN (petugas diarahkan kembali ke dashboard) ──
     Route::middleware(\App\Http\Middleware\AdminOnlyMiddleware::class)->group(function () {
         Route::post('/books/proposals/{proposal}/approve', [BookProposalController::class, 'approve'])->name('books.proposals.approve');
@@ -88,9 +94,6 @@ Route::middleware(['auth', \App\Http\Middleware\AdminMiddleware::class])
         Route::delete('/users/{user}',          [Admin\UserController::class, 'destroy'])->name('users.destroy');
         // FIX: Route baru untuk toggle aktif/nonaktif — hanya admin
         Route::post('/users/{user}/activate',   [Admin\UserController::class, 'activate'])->name('users.activate');
-        Route::get('/reports',            [Admin\ReportController::class, 'index'])->name('reports.index');
-        Route::get('/reports/books',      [Admin\ReportController::class, 'books'])->name('reports.books');
-        Route::get('/reports/borrowings', [Admin\ReportController::class, 'borrowings'])->name('reports.borrowings');
         Route::get('/reports/users',      [Admin\ReportController::class, 'users'])->name('reports.users');
     });
 });

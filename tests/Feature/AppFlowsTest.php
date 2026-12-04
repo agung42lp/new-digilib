@@ -103,7 +103,9 @@ class AppFlowsTest extends TestCase
 
         $ok = ['book_id' => $b->id, 'borrow_date' => now()->toDateString(), 'return_date' => now()->addDays(7)->toDateString()];
         $this->post('/user/borrow', array_merge($ok, ['borrow_date' => now()->subDay()->toDateString()]))->assertSessionHasErrors('borrow_date');
-        $this->post('/user/borrow', $ok)->assertRedirect();
+        $this->post('/user/borrow', $ok)->assertRedirect()->assertSessionHas('borrowing_id');
+        // setelah mengajukan, halaman menampilkan Bukti Peminjaman yang bisa dicetak
+        $this->followingRedirects()->get('/user/borrow/create?book_id='.$ok['book_id']);
         $this->assertDatabaseHas('borrowings', ['user_id' => $u->id, 'book_id' => $b->id, 'status' => 'pending']);
         $this->post('/user/borrow', $ok)->assertSessionHas('error');                   // duplikat
         $this->assertSame(1, Borrowing::count());
@@ -167,9 +169,11 @@ class AppFlowsTest extends TestCase
             $r = $this->get($u);
             $this->assertTrue($r->status() < 400, "$u -> " . $r->status());
         }
-        foreach (['books', 'borrowings', 'users'] as $rep) {
-            $this->assertTrue($this->get("/admin/reports/$rep?format=pdf")->status() < 500, "pdf $rep");
+        foreach (['books', 'borrowings', 'users', 'users?role=petugas'] as $rep) {
+            $sep = str_contains($rep, '?') ? '&' : '?';
+            $this->assertTrue($this->get("/admin/reports/{$rep}{$sep}format=pdf")->status() < 500, "pdf $rep");
         }
+        $this->get('/admin/reports/users?role=petugas')->assertOk()->assertSee('Laporan Petugas');
     }
 
     public function test_admin_book_and_category_crud(): void
@@ -276,8 +280,12 @@ class AppFlowsTest extends TestCase
         foreach (['/admin/dashboard', '/admin/borrowings', '/admin/reviews', '/admin/books/proposals', '/admin/books/proposals/create'] as $u) {
             $this->assertSame(200, $this->get($u)->status(), $u);
         }
-        foreach (['/admin/users', '/admin/books', '/admin/categories', '/admin/reports', '/admin/reports/books'] as $u) {
+        foreach (['/admin/users', '/admin/books', '/admin/categories', '/admin/reports/users'] as $u) {
             $this->get($u)->assertRedirect(route('admin.dashboard'));
+        }
+        // laporan buku & peminjaman boleh dibuka petugas (sesuai soal UKK)
+        foreach (['/admin/reports', '/admin/reports/books', '/admin/reports/borrowings'] as $u) {
+            $this->assertSame(200, $this->get($u)->status(), $u);
         }
         // tidak bisa membuat akun admin / mengubah buku / menyetujui usulannya sendiri
         $this->post('/admin/users', ['name' => 'X', 'username' => 'xadmin', 'email' => 'x@t.test', 'password' => 'abcdef', 'role' => 'admin'])->assertRedirect();

@@ -7,6 +7,29 @@
 @section('content')
 <style>
 .back-btn{display:inline-flex;align-items:center;gap:7px;font-family:'Syne',sans-serif;font-size:.63rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:6px 12px;border:1.5px solid var(--border);border-radius:7px;background:var(--surface);text-decoration:none;margin-bottom:20px}
+/* Cover upload — pratinjau kartu seperti di katalog pengguna (rasio 2:3) */
+.cv-wrap{display:flex;gap:20px;align-items:flex-start;margin-top:10px;flex-wrap:wrap}
+.cv-card{display:block;width:176px;flex-shrink:0;border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--border);box-shadow:0 1px 4px rgba(15,23,42,.06);cursor:pointer;transition:box-shadow .2s,border-color .2s;margin:0}
+.cv-card:hover{border-color:var(--green);box-shadow:0 8px 22px rgba(15,23,42,.12)}
+.cv-cover{position:relative;aspect-ratio:2/3;background:linear-gradient(155deg,#dbe4f3,#c3cfe6);overflow:hidden}
+.cv-cover img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+.cv-cover::after{content:'';position:absolute;left:0;top:0;bottom:0;width:8px;background:linear-gradient(to right,rgba(0,0,0,.2),transparent);pointer-events:none}
+.cv-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 14px;text-align:center}
+.cv-empty svg{opacity:.5}
+.cv-empty-t{font-family:'Instrument Serif',serif;font-size:1rem;line-height:1.25;color:#2b3a55;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.cv-empty-h{font-family:'Syne',sans-serif;font-size:.54rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#4d5f80}
+.cv-body{padding:10px 12px 12px}
+.cv-cat{display:inline-block;font-family:'Syne',sans-serif;font-size:.58rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--green);margin-bottom:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-name{font-size:.86rem;font-weight:700;line-height:1.3;color:#0f172a;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;word-break:break-word}
+.cv-by{font-size:.75rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.cv-side{flex:1;min-width:210px}
+.cv-side-t{font-family:'Syne',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.cv-side-p{font-size:.74rem;color:var(--muted-2);line-height:1.55;margin:6px 0 12px}
+.cv-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.cv-btn{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:9px;background:var(--green);color:#fff;font-family:'Syne',sans-serif;font-size:.64rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;border:1.5px solid var(--green);margin:0}
+.cv-btn.ghost{background:var(--white);color:var(--muted);border-color:var(--border)}
+.cv-tips{margin:0;padding-left:16px;font-size:.7rem;color:var(--muted-2);line-height:1.7}
+.cv-err{font-size:.7rem;color:var(--red);margin-top:8px;display:none}
 .layout{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
 .fc{background:var(--white);border:1px solid var(--border);border-radius:14px;overflow:hidden}
 .fch{padding:18px 22px;border-bottom:1px solid var(--border)}
@@ -29,14 +52,6 @@
 .btn-s{display:inline-flex;align-items:center;gap:7px;font-family:'Syne',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--border);color:var(--ink-2);padding:7px 14px;border-radius:8px;text-decoration:none;background:var(--white)}
 .sect-label{font-family:'Syne',sans-serif;font-size:.56rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:2px}
 
-/* Cover upload */
-.cover-drop{width:100%;height:110px;border:2px dashed var(--border);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;background:var(--surface);transition:border-color .15s;position:relative;overflow:hidden}
-.cover-drop:hover{border-color:var(--green)}
-.cover-drop.has-file{border-style:solid;border-color:var(--green);background:rgba(10,127,140,.04)}
-.cover-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.cover-drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px}
-.cover-drop-label{font-family:'Syne',sans-serif;font-size:.58rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-2)}
-.cover-drop-hint{font-size:.65rem;color:var(--muted-2)}
 
 /* Side cards */
 .side-card{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px}
@@ -149,19 +164,39 @@
       {{-- Cover (opsional) --}}
       <div>
         <div class="sect-label">Cover Buku</div>
-        <div style="margin-top:10px">
-          <div class="cover-drop" id="coverDrop" onclick="document.getElementById('coverInput').click()">
-            <input type="file" id="coverInput" name="cover" accept="image/*" style="display:none" onchange="previewCover(this)">
-            <div id="coverPlaceholder">
-              <div style="text-align:center">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted-2)" stroke-width="1.5" style="display:block;margin:0 auto 5px"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                <div class="cover-drop-label">Klik untuk upload cover</div>
-                <div class="cover-drop-hint">JPG / PNG, maks. 2MB (opsional)</div>
+        <div class="cv-wrap">
+          <label class="cv-card" for="coverInput" title="Klik untuk memilih cover">
+            <div class="cv-cover">
+              <img id="cvImg" alt="Pratinjau cover" style="display:none">
+              <div class="cv-empty" id="cvEmpty">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4d5f80" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <div class="cv-empty-t" id="cvEmptyTitle">Judul buku</div>
+                <div class="cv-empty-h">Klik untuk upload cover</div>
               </div>
             </div>
+            <div class="cv-body">
+              <span class="cv-cat" id="cvCat">Kategori</span>
+              <div class="cv-name" id="cvName">Judul buku</div>
+              <div class="cv-by" id="cvBy">Nama penulis</div>
+            </div>
+          </label>
+          <div class="cv-side">
+            <input type="file" id="coverInput" name="cover" accept="image/*" style="display:none">
+            <div class="cv-side-t">Pratinjau di katalog</div>
+            <p class="cv-side-p">Kartu di samping adalah tampilan buku ini di katalog pengguna. Judul, penulis, dan kategori ikut berubah sesuai isian form.</p>
+            <div class="cv-btns">
+              <label for="coverInput" class="cv-btn">Pilih cover</label>
+              <button type="button" class="cv-btn ghost" id="cvRemove" style="display:none">Hapus</button>
+            </div>
+            <ul class="cv-tips">
+              <li>Rasio ideal 2:3, contoh 400 × 600 px</li>
+              <li>JPG / PNG, maks. 2 MB (opsional)</li>
+              <li>Gambar dipotong otomatis ke rasio 2:3 (bagian atas diprioritaskan), sama seperti di katalog</li>
+            </ul>
+            <div class="cv-err" id="cvErr"></div>
+            <div style="font-size:.67rem;color:var(--muted-2);margin-top:10px">Cover tidak wajib — admin bisa menambahkan sendiri saat menyetujui.</div>
+            @error('cover')<div class="ferr">{{ $message }}</div>@enderror
           </div>
-          <div style="font-size:.67rem;color:var(--muted-2);margin-top:5px">Cover tidak wajib — admin bisa menambahkan sendiri saat menyetujui.</div>
-          @error('cover')<div class="ferr">{{ $message }}</div>@enderror
         </div>
       </div>
 
@@ -268,29 +303,50 @@ document.querySelectorAll('[oninput*="countChar"]').forEach(el => {
   if (match) countChar(el, match[1], parseInt(match[2]))
 })
 
-function previewCover(input) {
-  if (input.files && input.files[0]) {
+;(function () {
+  const input = document.getElementById('coverInput')
+  const img = document.getElementById('cvImg')
+  const empty = document.getElementById('cvEmpty')
+  const rm = document.getElementById('cvRemove')
+  const err = document.getElementById('cvErr')
+  const form = input.closest('form')
+  const q = n => form.querySelector('[name="' + n + '"]')
+
+  function showErr(msg) { err.textContent = msg; err.style.display = msg ? 'block' : 'none' }
+  function reset() {
+    input.value = ''; img.removeAttribute('src'); img.style.display = 'none'
+    empty.style.display = 'flex'; rm.style.display = 'none'
+  }
+
+  input.addEventListener('change', function () {
+    showErr('')
+    const f = input.files && input.files[0]
+    if (!f) return reset()
+    if (!f.type.startsWith('image/')) { reset(); return showErr('File harus berupa gambar (JPG / PNG).') }
+    if (f.size > 2 * 1024 * 1024) { reset(); return showErr('Ukuran cover maksimal 2 MB.') }
     const reader = new FileReader()
     reader.onload = e => {
-      const drop = document.getElementById('coverDrop')
-      drop.classList.add('has-file')
-      const placeholder = document.getElementById('coverPlaceholder')
-      placeholder.style.display = 'none'
-      // remove old preview img if any
-      const old = drop.querySelector('img')
-      if (old) old.remove()
-      const img = document.createElement('img')
-      img.src = e.target.result
-      drop.appendChild(img)
+      img.src = e.target.result; img.style.display = 'block'
+      empty.style.display = 'none'; rm.style.display = 'inline-flex'
     }
-    reader.readAsDataURL(input.files[0])
-  }
-}
+    reader.readAsDataURL(f)
+  })
+  rm.addEventListener('click', function () { showErr(''); reset() })
 
-// Handle cover drop click correctly (prevent double trigger)
-document.getElementById('coverDrop').addEventListener('click', function(e) {
-  if (e.target !== this) return
-  document.getElementById('coverInput').click()
-})
+  // kartu pratinjau ikut berubah sesuai isian form
+  function sync() {
+    const t = (q('title').value || '').trim() || 'Judul buku'
+    const a = (q('author').value || '').trim() || 'Nama penulis'
+    const sel = q('category_id')
+    const c = sel.value ? sel.options[sel.selectedIndex].text.trim() : 'Kategori'
+    document.getElementById('cvName').textContent = t
+    document.getElementById('cvEmptyTitle').textContent = t
+    document.getElementById('cvBy').textContent = a
+    document.getElementById('cvCat').textContent = c
+  }
+  form.addEventListener('input', sync)
+  form.addEventListener('change', sync)
+  sync()
+})()
 </script>
 @endpush

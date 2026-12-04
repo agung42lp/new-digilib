@@ -55,10 +55,16 @@ class BookProposalController extends Controller
     }
 
     /**
-     * Petugas → form ajukan usulan baru
+     * Petugas → form ajukan usulan baru (admin tidak mengusulkan, langsung tambah buku)
      */
     public function create()
     {
+        if (Auth::user()->isAdmin()) {
+            return redirect()
+                ->route('admin.books.proposals.index')
+                ->with('error', 'Admin tidak perlu mengusulkan buku — tambahkan langsung lewat menu Buku.');
+        }
+
         $categories = Category::active()->orderBy('name')->get();
         return view('admin.proposals.create', compact('categories'));
     }
@@ -68,6 +74,12 @@ class BookProposalController extends Controller
      */
     public function store(Request $request)
     {
+        if (Auth::user()->isAdmin()) {
+            return redirect()
+                ->route('admin.books.proposals.index')
+                ->with('error', 'Admin tidak perlu mengusulkan buku — tambahkan langsung lewat menu Buku.');
+        }
+
         $data = $request->validate([
             'title'        => 'required|string|max:255',
             'author'       => 'required|string|max:255',

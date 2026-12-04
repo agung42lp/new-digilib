@@ -23,6 +23,12 @@ class ChatbotController extends Controller
         return response()->json(['messages' => $messages]);
     }
 
+    /** Token CSRF segar untuk halaman yang dibiarkan terbuka lama (mencegah error 419 saat mengirim pesan). */
+    public function token(): JsonResponse
+    {
+        return response()->json(['token' => csrf_token()]);
+    }
+
     public function message(Request $request, ChatbotService $bot): JsonResponse
     {
         $data = $request->validate([

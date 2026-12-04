@@ -65,6 +65,7 @@
     </div>
   </div>
 
+  @if(auth()->user()->role === 'admin')
   {{-- User --}}
   <div class="report-card">
     <div class="report-icon" style="background:var(--amber-pale);color:var(--amber)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
@@ -87,5 +88,28 @@
       </a>
     </div>
   </div>
+  {{-- Petugas --}}
+  <div class="report-card">
+    <div class="report-icon" style="background:var(--amber-pale);color:var(--amber)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+    <div>
+      <div class="report-name">Laporan Petugas</div>
+      <div class="report-desc">Data seluruh petugas perpustakaan beserta status akunnya.</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:auto;flex-wrap:wrap">
+      <a href="{{ route('admin.reports.users', ['role'=>'petugas']) }}" class="btn-dl-secondary" style="height:32px;font-size:.65rem">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        Lihat
+      </a>
+      <a href="{{ route('admin.reports.users', ['format'=>'csv','role'=>'petugas']) }}" class="btn-dl-csv">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        CSV
+      </a>
+      <a href="{{ route('admin.reports.users', ['format'=>'pdf','role'=>'petugas']) }}" class="btn-dl-danger" style="height:32px;font-size:.65rem">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        PDF
+      </a>
+    </div>
+  </div>
+  @endif
 </div>
 @endsection

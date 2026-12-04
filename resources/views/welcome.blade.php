@@ -1024,14 +1024,14 @@ const sections = [
   { id: 'testimoni', nl: nls[3] },
   { id: 'cara-kerja', nl: nls[4] },
 ];
-const sObs = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (!e.isIntersecting) return;
-    const match = sections.find(s => s.id === e.target.id);
-    if (match) setActiveNl(match.nl);
-  });
-}, { threshold: .3, rootMargin: '-62px 0px 0px 0px' });
-sections.forEach(s => { const el = document.getElementById(s.id); if (el) sObs.observe(el); });
+function spyNav() {
+  let cur = sections[0];
+  const y = nav.offsetHeight + 140;
+  sections.forEach(s => { const el = document.getElementById(s.id); if (el && s.nl && el.getBoundingClientRect().top <= y) cur = s; });
+  if (cur.nl && !cur.nl.classList.contains('active')) setActiveNl(cur.nl);
+}
+window.addEventListener('scroll', spyNav, { passive: true });
+spyNav();
 
 document.getElementById('navLogo').addEventListener('click', e => {
   e.preventDefault();

@@ -1,7 +1,8 @@
 @extends('layouts.admin')
-@section('title','Laporan User')
-@section('page-title','Laporan User')
-@section('page-subtitle','Data seluruh anggota perpustakaan')
+@php($isPetugas = ($role ?? 'user') === 'petugas')
+@section('title', $isPetugas ? 'Laporan Petugas' : 'Laporan User')
+@section('page-title', $isPetugas ? 'Laporan Petugas' : 'Laporan User')
+@section('page-subtitle', $isPetugas ? 'Data seluruh petugas perpustakaan' : 'Data seluruh anggota perpustakaan')
 
 @push('styles')
 <style>
@@ -15,11 +16,11 @@
 @section('content')
 <div class="rpt-toolbar">
   <div style="flex:1"></div>
-  <a href="{{ route('admin.reports.users', ['format'=>'csv']) }}" class="btn-dl-secondary">
+  <a href="{{ route('admin.reports.users', ['format'=>'csv','role'=>$role ?? 'user']) }}" class="btn-dl-secondary">
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
     Export CSV
   </a>
-  <a href="{{ route('admin.reports.users', ['format'=>'pdf']) }}" class="btn-dl-danger">
+  <a href="{{ route('admin.reports.users', ['format'=>'pdf','role'=>$role ?? 'user']) }}" class="btn-dl-danger">
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
     Export PDF
   </a>
@@ -29,7 +30,7 @@
 <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
   <div class="rpt-stat">
     <span class="rpt-stat-val">{{ $users->count() }}</span>
-    <span class="rpt-stat-lbl">Total Anggota</span>
+    <span class="rpt-stat-lbl">Total {{ $isPetugas ? 'Petugas' : 'Anggota' }}</span>
   </div>
   <div class="rpt-stat">
     <span class="rpt-stat-val">{{ $users->where('is_active', true)->count() }}</span>

@@ -575,6 +575,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none}
                           <div class="mb-title">{{ $b->book->title }}</div>
                           <div class="mb-author">{{ $b->book->author }}</div>
                           <div class="mb-meta">
+                            <div class="mb-row"><strong>Penerbit:</strong> {{ $b->book->publisher }}</div>
                             <div class="mb-row"><strong>Tanggal Pinjam:</strong> {{ $b->borrow_date->translatedFormat('d M Y') }}</div>
                             <div class="mb-row {{ $dlReturnDaysLeft <= 0 ? 'warn' : '' }}"><strong>Jatuh Tempo:</strong> {{ $b->return_date->translatedFormat('d M Y') }}</div>
                           </div>
@@ -785,12 +786,21 @@ button{font-family:inherit;cursor:pointer;border:none;background:none}
               <div class="ul-footer">
                 <span class="ul-date"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>{{ $r->created_at->translatedFormat('d M Y') }}</span>
                 <div class="ul-actions">
+                  <button type="button" class="ul-btn" onclick="var f=this.closest('.ulasan-item').querySelector('.ul-edit');f.style.display=f.style.display==='none'?'block':'none'">Edit</button>
                   <form method="POST" action="{{ route('user.review.destroy', $r) }}" onsubmit="return confirm('Hapus ulasan ini?')">
                     @csrf @method('DELETE')
                     <button type="submit" class="ul-btn ul-del">Hapus</button>
                   </form>
                 </div>
               </div>
+              <form method="POST" action="{{ route('user.review.update', $r) }}" class="ul-edit" style="display:none;margin-top:10px">
+                @csrf @method('PUT')
+                <select name="rating" style="padding:6px 8px;border:1px solid #d5e3e5;border-radius:8px;font-size:.8rem">
+                  @for($i = 5; $i >= 1; $i--)<option value="{{ $i }}" @selected($i == $r->rating)>{{ str_repeat('★', $i) }} ({{ $i }})</option>@endfor
+                </select>
+                <textarea name="comment" rows="2" maxlength="500" style="width:100%;margin-top:6px;padding:8px;border:1px solid #d5e3e5;border-radius:8px;font-size:.8rem">{{ $r->comment }}</textarea>
+                <button type="submit" class="ul-btn" style="margin-top:6px">Simpan perubahan</button>
+              </form>
             </div>
           @empty
             <div class="empty-panel">
