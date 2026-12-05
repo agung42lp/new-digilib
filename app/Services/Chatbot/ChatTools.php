@@ -156,13 +156,62 @@ class ChatTools
             ->take(6)
             ->values();
 
+        $note = 'Kartu buku tampil otomatis di UI.';
+        if ($books->isEmpty() && $tokens) {
+            // salah ketik? cari yang ejaannya mirip
+            $books = $this->fuzzyBooks($tokens);
+            if ($books->isNotEmpty()) {
+                $note = 'Tidak ada yang persis; ini yang paling mirip ejaannya. Konfirmasi ke pengguna bila ragu. Kartu tampil otomatis.';
+            }
+        }
+
         $this->setCards($books);
 
-        return [
+        $out = [
             'total_shown' => $books->count(),
             'books'       => $books->map(fn ($b) => $this->summary($b))->all(),
-            'note'        => $books->isEmpty() ? 'Tidak ada buku yang cocok.' : 'Kartu buku tampil otomatis di UI.',
+            'note'        => $books->isEmpty() ? 'Tidak ada buku yang cocok.' : $note,
         ];
+        if ($books->isEmpty() && $category !== '') {
+            $out['kategori_tersedia'] = Category::orderBy('name')->limit(40)->pluck('name')->all();
+            $out['note'] .= ' Nama kategori mungkin salah: coba lagi memakai salah satu kategori_tersedia, atau tanpa kategori.';
+        }
+
+        return $out;
+    }
+
+    /** Pencarian toleran salah ketik (jarak Levenshtein pada kata judul/penulis). Katalog kecil, jadi cukup di PHP. */
+    protected function fuzzyBooks(array $tokens)
+    {
+        $scores = [];
+        foreach (Book::select('id', 'title', 'author')->limit(1500)->get() as $b) {
+            $titleWords  = preg_split('/[^\p{L}\p{N}]+/u', Str::lower($b->title), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $authorWords = preg_split('/[^\p{L}\p{N}]+/u', Str::lower((string) $b->author), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $score = 0;
+            foreach ($tokens as $t) {
+                if (mb_strlen($t) < 4) {
+                    continue;
+                }
+                $allow = mb_strlen($t) <= 5 ? 1 : 2;
+                foreach ($titleWords as $w) {
+                    if (mb_strlen($w) >= 3 && levenshtein($t, $w) <= $allow) { $score += 3; break; }
+                }
+                foreach ($authorWords as $w) {
+                    if (mb_strlen($w) >= 3 && levenshtein($t, $w) <= $allow) { $score += 2; break; }
+                }
+            }
+            if ($score > 0) {
+                $scores[$b->id] = $score;
+            }
+        }
+        if (!$scores) {
+            return collect();
+        }
+        arsort($scores);
+        $ids = array_slice(array_keys($scores), 0, 6);
+
+        return Book::query()->with('category')->withAvg('reviews', 'rating')->withCount('reviews')
+            ->whereIn('id', $ids)->get()->sortBy(fn ($b) => array_search($b->id, $ids))->values();
     }
 
     protected function getBook(array $a): array
@@ -248,7 +297,7 @@ class ChatTools
         $books = $q->limit(5)->get();
         if ($books->isEmpty()) {
             $books = $base()->limit(5)->get();
-            $basis = 'populer';
+            $basis = $category !== '' ? "populer (kategori '$category' tidak ada/kosong)" : 'populer';
         }
 
         $this->setCards($books);
@@ -345,6 +394,7 @@ class ChatTools
             'stok'      => (int) $b->stock,
             'rating'    => $b->reviews_avg_rating !== null ? round((float) $b->reviews_avg_rating, 1) : null,
             'jml_ulasan'=> (int) ($b->reviews_count ?? 0),
+            'sinopsis'  => Str::limit(trim(strip_tags((string) $b->synopsis)), 110, '…'),
         ];
     }
 
@@ -368,8 +418,11 @@ class ChatTools
 
     protected function tokens(string $q): array
     {
-        static $stop = ['buku', 'tentang', 'yang', 'dan', 'di', 'ke', 'dari', 'cari', 'carikan', 'ada', 'apa', 'apakah',
-            'untuk', 'saya', 'aku', 'dong', 'tolong', 'mau', 'ingin', 'the', 'a', 'of', 'bisa', 'minta', 'rekomendasi'];
+        static $stop = ['buku', 'bukunya', 'tentang', 'yang', 'dan', 'di', 'ke', 'dari', 'cari', 'carikan', 'cariin', 'ada', 'apa', 'apakah',
+            'untuk', 'buat', 'saya', 'aku', 'kamu', 'dong', 'donk', 'tolong', 'mau', 'ingin', 'pengen', 'the', 'a', 'of', 'bisa', 'minta',
+            'rekomendasi', 'rekomendasikan', 'saran', 'sama', 'dengan', 'itu', 'ini', 'gak', 'nggak', 'tidak', 'ya', 'kak', 'min', 'nih',
+            'sih', 'deh', 'judul', 'penulis', 'karya', 'punya', 'lagi', 'bagus', 'terbaik', 'seru', 'menarik', 'populer', 'baca', 'bacaan',
+            'pinjam', 'meminjam', 'ada', 'berapa', 'siapa', 'gimana', 'bagaimana', 'kalau', 'atau', 'seperti', 'mirip', 'stok', 'tersedia'];
 
         $parts = preg_split('/[^\p{L}\p{N}]+/u', Str::lower($q), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $parts = array_filter($parts, fn ($p) => mb_strlen($p) >= 2 && !in_array($p, $stop, true));

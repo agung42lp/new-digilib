@@ -26,6 +26,8 @@ $retired = [
 ];
 $model = fn (?string $value): ?string => $retired[$value] ?? $value;
 
+$groqModel = $model(env('GROQ_MODEL', 'openai/gpt-oss-120b'));
+
 return [
 
     'enabled' => filter_var(env('CHATBOT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
@@ -45,7 +47,12 @@ return [
         'groq' => [
             'base_url' => 'https://api.groq.com/openai/v1',
             'key'      => env('GROQ_API_KEY'),
-            'model'    => $model(env('GROQ_MODEL', 'openai/gpt-oss-120b')),
+            'model'    => $groqModel,
+            // gpt-oss itu model "berpikir": tingkat berpikir menentukan ketepatan memilih alat.
+            // low = hemat token, medium = seimbang (default), high = paling teliti tapi boros. Isi "off" untuk mematikan.
+            'reasoning_effort' => str_contains((string) $groqModel, 'gpt-oss')
+                ? (strtolower((string) env('GROQ_REASONING', 'medium')) === 'off' ? null : env('GROQ_REASONING', 'medium'))
+                : null,
         ],
         'openrouter' => [
             'base_url' => 'https://openrouter.ai/api/v1',
@@ -57,10 +64,10 @@ return [
     'limits' => [
         'per_minute'       => (int) env('CHATBOT_PER_MINUTE', 8),   // pesan / menit / user
         'per_day'          => (int) env('CHATBOT_PER_DAY', 60),     // pesan / hari / user
-        'history'          => 6,     // jumlah pesan terakhir yang dikirim ke model
-        'max_tokens'       => (int) env('CHATBOT_MAX_TOKENS', 600),
+        'history'          => 8,     // jumlah pesan terakhir yang dikirim ke model
+        'max_tokens'       => (int) env('CHATBOT_MAX_TOKENS', 1500),
         'max_input_chars'  => 500,
-        'timeout'          => (int) env('CHATBOT_TIMEOUT', 25),
+        'timeout'          => (int) env('CHATBOT_TIMEOUT', 20),
         'max_tool_rounds'  => 3,
     ],
 

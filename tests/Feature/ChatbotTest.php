@@ -238,6 +238,7 @@ class ChatbotTest extends TestCase
         config([
             'chatbot.providers' => ['gemini', 'groq'],
             'chatbot.provider_config.gemini.reasoning_effort' => 'low',
+            'chatbot.provider_config.groq.reasoning_effort' => null,
             'chatbot.provider_config.groq.key' => 'groq-key',
         ]);
         Http::fake([
@@ -310,5 +311,81 @@ class ChatbotTest extends TestCase
         // '%' pada filter kategori dianggap teks biasa (bukan wildcard) -> tidak mencocokkan semua kategori
         $out = app(ChatTools::class)->searchBooks(['category' => '%']);
         $this->assertSame(0, $out['total_shown']);
+    }
+
+    // ───────── kecerdasan & ketahanan ─────────
+
+    public function test_tool_use_failed_is_retried_instead_of_cooling_down_the_provider(): void
+    {
+        $this->makeBook('Laskar Pelangi');
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push(['error' => ['code' => 'tool_use_failed', 'failed_generation' => '<broken>']], 400)
+            ->push($this->say('Berhasil setelah diulang.'))]);
+
+        $this->actingAs($this->makeUser())->postJson('/chatbot/message', ['message' => 'ada buku laskar?'])
+            ->assertOk()->assertJsonPath('reply', 'Berhasil setelah diulang.')->assertJsonPath('degraded', false);
+
+        $this->assertFalse(Cache::has('chatbot:cooldown:gemini'));
+    }
+
+    public function test_empty_reply_is_retried_with_more_room_for_thinking(): void
+    {
+        config(['chatbot.provider_config.gemini.reasoning_effort' => 'medium', 'chatbot.limits.max_tokens' => 100]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push(['choices' => [['message' => ['role' => 'assistant', 'content' => '']]]])
+            ->push($this->say('Halo!'))]);
+
+        $this->actingAs($this->makeUser())->postJson('/chatbot/message', ['message' => 'halo'])
+            ->assertOk()->assertJsonPath('reply', 'Halo!');
+
+        $sent = collect(Http::recorded())->map(fn ($p) => json_decode($p[0]->body(), true))->values();
+        $this->assertSame(100, $sent[0]['max_tokens']);
+        $this->assertSame(200, $sent[1]['max_tokens']);
+        $this->assertSame('low', $sent[1]['reasoning_effort']);
+    }
+
+    public function test_model_sees_categories_and_previously_shown_books(): void
+    {
+        $user = $this->makeUser();
+        $book = $this->makeBook('Laskar Pelangi');
+        ChatMessage::create(['user_id' => $user->id, 'role' => 'user', 'content' => 'cari laskar']);
+        ChatMessage::create(['user_id' => $user->id, 'role' => 'assistant', 'content' => 'Ini bukunya.',
+            'meta' => ['cards' => [['id' => $book->id, 'title' => 'Laskar Pelangi']]]]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->say('Oke.'))]);
+
+        $this->actingAs($user)->postJson('/chatbot/message', ['message' => 'stok yang pertama berapa?'])->assertOk();
+
+        $body = json_decode(Http::recorded()[0][0]->body(), true);
+        $this->assertStringContainsString('Novel', $body['messages'][0]['content']);
+        $this->assertStringContainsString("id {$book->id} Laskar Pelangi", json_encode($body['messages']));
+    }
+
+    public function test_search_tolerates_typos_and_hints_categories_on_miss(): void
+    {
+        $this->makeBook('Laskar Pelangi');
+        $tools = app(ChatTools::class);
+
+        $typo = $tools->searchBooks(['query' => 'laskar pelanggi']);
+        $this->assertSame('Laskar Pelangi', $typo['books'][0]['judul']);
+
+        $miss = $tools->searchBooks(['query' => 'zzzzzzzz', 'category' => 'Horor']);
+        $this->assertSame([], $miss['books']);
+        $this->assertContains('Novel', $miss['kategori_tersedia']);
+    }
+
+    public function test_fallback_understands_rules_and_own_borrowings_without_ai(): void
+    {
+        config(['chatbot.provider_config.gemini.key' => null]);
+        $user = $this->makeUser();
+        $book = $this->makeBook('Bumi Manusia');
+        Borrowing::create(['user_id' => $user->id, 'book_id' => $book->id, 'borrow_date' => now()->subDays(3),
+            'return_date' => now()->addDays(4), 'status' => 'approved']);
+
+        $rules = $this->actingAs($user)->postJson('/chatbot/message', ['message' => 'berapa denda kalau telat?'])->assertOk();
+        $this->assertStringContainsString('Rp 2.000', $rules->json('reply'));
+
+        $mine = $this->actingAs($user)->postJson('/chatbot/message', ['message' => 'status pinjaman saya gimana'])->assertOk();
+        $this->assertStringContainsString('Bumi Manusia', $mine->json('reply'));
+        $this->assertTrue($mine->json('degraded'));
     }
 }

@@ -192,6 +192,7 @@ input,select,textarea{font-family:inherit}
   overflow-y:auto;
 }
 
+@media(max-width:560px){.step-label{display:none}.step-item.active .step-label{display:inline}.step-nav{gap:8px;padding-left:14px;padding-right:14px}.step-connector{min-width:14px;flex:1}}
 /* step nav top */
 .step-nav{
   display:flex;align-items:center;gap:0;
