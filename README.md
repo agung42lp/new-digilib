@@ -101,6 +101,10 @@ docker-compose exec app bash                  # masuk ke container
 docker-compose exec app php artisan migrate:fresh --seed   # reset database + data contoh
 ```
 
+## Deploy ke Vercel
+
+Proyek sudah siap untuk Vercel (butuh MySQL online). Langkah lengkap: lihat [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md).
+
 ## Pemecahan Masalah
 
 - Error izin pada storage: `docker-compose exec app chmod -R 775 storage bootstrap/cache`

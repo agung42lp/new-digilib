@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\{Book, Category};
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use App\Support\Media;
 
 class BookController extends Controller
 {
@@ -68,7 +68,7 @@ class BookController extends Controller
         }
 
         if ($request->hasFile('cover')) {
-            $data['cover'] = $request->file('cover')->store('covers', 'public');
+            $data['cover'] = Media::store($request->file('cover'), 'covers');
         }
 
         Book::create($data);
@@ -112,8 +112,8 @@ class BookController extends Controller
         }
 
         if ($request->hasFile('cover')) {
-            if ($book->cover) Storage::disk('public')->delete($book->cover);
-            $data['cover'] = $request->file('cover')->store('covers', 'public');
+            Media::delete($book->cover);
+            $data['cover'] = Media::store($request->file('cover'), 'covers');
         }
 
         $book->update($data);
@@ -123,7 +123,7 @@ class BookController extends Controller
 
     public function destroy(Book $book)
     {
-        if ($book->cover) Storage::disk('public')->delete($book->cover);
+        Media::delete($book->cover);
         $book->delete();
         return back()->with('success', 'Buku berhasil dihapus!');
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\{Book, BookProposal, Category};
 use Illuminate\Http\Request;
+use App\Support\Media;
 use Illuminate\Support\Facades\Auth;
 
 class BookProposalController extends Controller
@@ -96,7 +97,7 @@ class BookProposalController extends Controller
         $data['status']  = 'pending';
 
         if ($request->hasFile('cover')) {
-            $data['cover'] = $request->file('cover')->store('proposal-covers', 'public');
+            $data['cover'] = Media::store($request->file('cover'), 'proposal-covers');
         }
 
         BookProposal::create($data);

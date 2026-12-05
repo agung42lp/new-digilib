@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\{Borrowing, Collection};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
+use App\Support\Media;
 
 class ProfileController extends Controller
 {
@@ -33,8 +33,8 @@ class ProfileController extends Controller
             'avatar' => 'nullable|image|max:1024',
         ]);
         if ($request->hasFile('avatar')) {
-            if ($user->avatar) Storage::disk('public')->delete($user->avatar);
-            $data['avatar'] = $request->file('avatar')->store('avatars', 'public');
+            Media::delete($user->avatar);
+            $data['avatar'] = Media::store($request->file('avatar'), 'avatars');
         }
         $user->update($data);
         return back()->with('success', 'Profil berhasil diperbarui!');

@@ -14,6 +14,20 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/cover-placeholder/{book}', \App\Http\Controllers\CoverPlaceholderController::class)
     ->name('books.cover-placeholder');
 
+// Gambar unggahan yang disimpan di database (UPLOADS_DISK=database, mis. di Vercel).
+// Tanpa session/cookie supaya responsnya bisa di-cache CDN.
+Route::get('/media/{path}', [\App\Http\Controllers\MediaController::class, 'show'])
+    ->where('path', '.+')
+    ->name('media.show')
+    ->withoutMiddleware([
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        \App\Http\Middleware\InjectChatbotWidget::class,
+    ]);
+
 // Auth
 Route::get('/login',    [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login',   [AuthController::class, 'login']);

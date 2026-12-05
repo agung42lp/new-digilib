@@ -28,6 +28,12 @@ return [
     |
     */
 
+    /*
+    | Tempat gambar unggahan (sampul, avatar): "public" (storage/app/public) atau
+    | "database" (tabel media_files; dipakai di Vercel karena disk-nya tidak permanen).
+    */
+    'uploads' => env('UPLOADS_DISK', 'public'),
+
     'disks' => [
 
         'local' => [

@@ -40,7 +40,7 @@ class User extends Authenticatable
     public function getAvatarUrlAttribute(): string
     {
         if ($this->avatar) {
-            return asset('storage/' . $this->avatar);
+            return \App\Support\Media::url($this->avatar);
         }
         $initials = implode('+', array_map(fn($w) => mb_substr($w, 0, 1), explode(' ', $this->name)));
         return 'https://placehold.co/80x80/0a7f8c/ffffff?text=' . $initials;

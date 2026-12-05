@@ -332,7 +332,7 @@ button{font-family:inherit;cursor:pointer;border:none;background:none}
     <div class="identity-bar">
       <div class="av-wrap">
         @if($user->avatar)
-          <img src="{{ asset('storage/'.$user->avatar) }}" class="profile-av" alt="{{ $user->name }}" style="width:88px;height:88px;border-radius:50%;border:4px solid var(--white);box-shadow:0 4px 16px rgba(10,127,140,.25);object-fit:cover">
+          <img src="{{ $user->avatar_url }}" class="profile-av" alt="{{ $user->name }}" style="width:88px;height:88px;border-radius:50%;border:4px solid var(--white);box-shadow:0 4px 16px rgba(10,127,140,.25);object-fit:cover">
         @else
           <div class="profile-av"><span class="av-init">{{ $initials }}</span></div>
         @endif

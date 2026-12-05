@@ -74,6 +74,10 @@ class BookSeeder extends Seeder
     /** Pakai file sampul lokal (hasil `php artisan books:cache-covers`) bila sudah ada. */
     private function localCover(string $url): string
     {
+        if (app()->environment('production')) {
+            return $url; // di produksi (Vercel) file lokal tidak ada; pakai URL Open Library
+        }
+
         if (preg_match('#/b/id/(\d+)-L\.jpg#', $url, $m)) {
             $disk = Storage::disk('public');
             if ($disk->exists("covers/ol-{$m[1]}-L.jpg") && $disk->exists("covers/ol-{$m[1]}-M.jpg")) {

@@ -55,7 +55,8 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // DB_SSL=true -> pakai bundel CA bawaan proyek (untuk MySQL online seperti TiDB/Aiven)
+                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?: (env('DB_SSL', false) ? database_path('certs/cacert.pem') : null),
             ]) : [],
         ],
 

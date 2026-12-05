@@ -42,10 +42,7 @@ class Book extends Model
     public function getCoverUrlAttribute(): string
     {
         if ($this->cover) {
-            if (preg_match('#^(https?:)?//#i', $this->cover)) {
-                return $this->cover;
-            }
-            return asset('storage/' . ltrim($this->cover, '/'));
+            return \App\Support\Media::url($this->cover);
         }
 
         return $this->openLibraryIsbnCover() ?? $this->cover_placeholder_url;
